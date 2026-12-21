@@ -9,7 +9,6 @@ from datetime import date, timedelta
 
 from data import CHECKINS, GOALS, RAW_LOG, TODAY
 
-
 # -------- Level 1 --------
 # How many different days have a check in for this resolution.
 def days_done(checkins, resolution):
@@ -70,7 +69,10 @@ def freeze_streaks(checkins, resolution, today):
 
     year, month, day_of_month = today.split("-")
     today_date = date(int(year), int(month), int(day_of_month))
-    end_date = today_date if today_date in checkin_days else today_date - timedelta(days=1)
+    if today_date in checkin_days:
+        end_date = today_date
+    else:
+        end_date = today_date - timedelta(days=1)
 
     current_day = min(checkin_days)
     longest = 0
@@ -92,7 +94,45 @@ def freeze_streaks(checkins, resolution, today):
 # -------- Level 4 --------
 # (longest, current) streak of weeks in a row that met the goal.
 def weekly_streaks(checkins, resolution, per_week, today):
-    return None
+    checkin_days = set()
+    year, month, day_of_month = today.split("-")
+    today_date = date(int(year), int(month), int(day_of_month))
+    today_monday = today_date - timedelta(days=today_date.weekday())
+
+    for day, name in checkins:
+        if name == resolution:
+            year, month, day_of_month = day.split("-")
+            checkin_day = date(int(year), int(month), int(day_of_month))
+            if checkin_day <= today_date:
+                checkin_days.add(checkin_day)
+
+    if not checkin_days:
+        return (0, 0)
+
+    week_days = {}
+    for checkin_day in checkin_days:
+        monday = checkin_day - timedelta(days=checkin_day.weekday())
+        week_days.setdefault(monday, set()).add(checkin_day)
+
+    longest = 0
+    run = 0
+    current = 0
+    monday = min(week_days)
+    while monday <= today_monday:
+        if len(week_days.get(monday, set())) >= per_week:
+            run += 1
+            longest = max(longest, run)
+            current = run
+        elif monday == today_monday:
+            # The current week is unfinished, so it cannot break the streak.
+            current = run
+        else:
+            run = 0
+            current = 0
+        monday += timedelta(days=7)
+
+    return (longest, current)
+
 
 
 # -------- Level 5 --------
