@@ -95,40 +95,46 @@ def freeze_streaks(checkins, resolution, today):
 # (longest, current) streak of weeks in a row that met the goal.
 def weekly_streaks(checkins, resolution, per_week, today):
     checkin_days = set()
+    day_dict = {}
+    longest = 0
+    current = 0
     year, month, day_of_month = today.split("-")
     today_date = date(int(year), int(month), int(day_of_month))
-    today_monday = today_date - timedelta(days=today_date.weekday())
 
     for day, name in checkins:
         if name == resolution:
             year, month, day_of_month = day.split("-")
-            checkin_day = date(int(year), int(month), int(day_of_month))
-            if checkin_day <= today_date:
-                checkin_days.add(checkin_day)
+            current_day = date(int(year), int(month), int(day_of_month))
+            if current_day <= today_date:
+                checkin_days.add(current_day)
 
     if not checkin_days:
         return (0, 0)
 
-    week_days = {}
-    for checkin_day in checkin_days:
-        monday = checkin_day - timedelta(days=checkin_day.weekday())
-        week_days.setdefault(monday, set()).add(checkin_day)
+    for current_day in checkin_days:
+        monday = current_day - timedelta(days=current_day.weekday())
 
-    longest = 0
-    run = 0
-    current = 0
-    monday = min(week_days)
-    while monday <= today_monday:
-        if len(week_days.get(monday, set())) >= per_week:
-            run += 1
-            longest = max(longest, run)
-            current = run
-        elif monday == today_monday:
-            # The current week is unfinished, so it cannot break the streak.
-            current = run
+        if monday not in day_dict:
+            day_dict[monday] = 1
         else:
-            run = 0
+            day_dict[monday] += 1
+
+    first_monday = min(checkin_days)
+    first_monday -= timedelta(days=first_monday.weekday())
+
+    today_monday = today_date - timedelta(days=today_date.weekday())
+
+    monday = first_monday
+
+    while monday <= today_monday:
+        count = day_dict.get(monday, 0)
+
+        if count >= per_week:
+            current += 1
+            longest = max(longest, current)
+        elif monday != today_monday:
             current = 0
+
         monday += timedelta(days=7)
 
     return (longest, current)
@@ -138,12 +144,95 @@ def weekly_streaks(checkins, resolution, per_week, today):
 # -------- Level 5 --------
 # Turn the messy log into check ins. Returns (checkins, bad_lines).
 def clean_log(lines, goals, today):
-    return None
+    year, month, day_of_month = today.split("-")
+    today_date = date(int(year), int(month), int(day_of_month))
+    normalized_goals = {name.strip().lower(): goal for name, goal in goals.items()}
+    checkins = []
+    bad_lines = []
+
+    for line_number, line in enumerate(lines, start=1):
+        parts = line.split(",")
+        if len(parts) != 2:
+            bad_lines.append(line_number)
+            continue
+
+        date_text = parts[0].strip()
+        resolution = parts[1].strip().lower()
+        if not resolution or resolution not in normalized_goals:
+            bad_lines.append(line_number)
+            continue
+
+        if date_text.lower() == "undo":
+            for index in range(len(checkins) - 1, -1, -1):
+                if checkins[index][1] == resolution:
+                    del checkins[index]
+                    break
+            else:
+                bad_lines.append(line_number)
+            continue
+
+        try:
+            if "-" in date_text:
+                date_parts = date_text.split("-")
+                if (
+                    len(date_parts) != 3
+                    or len(date_parts[0]) != 4
+                    or len(date_parts[1]) != 2
+                    or len(date_parts[2]) != 2
+                ):
+                    raise ValueError
+                year, month, day_of_month = (int(part) for part in date_parts)
+            elif "/" in date_text:
+                date_parts = date_text.split("/")
+                if (
+                    len(date_parts) != 3
+                    or len(date_parts[2]) != 4
+                    or not all(1 <= len(part) <= 2 for part in date_parts[:2])
+                ):
+                    raise ValueError
+                month, day_of_month, year = (int(part) for part in date_parts)
+            else:
+                raise ValueError
+
+            checkin_date = date(year, month, day_of_month)
+        except ValueError:
+            bad_lines.append(line_number)
+            continue
+
+        if checkin_date > today_date:
+            bad_lines.append(line_number)
+            continue
+
+        formatted_date = (
+            f"{checkin_date.year:04d}-{checkin_date.month:02d}-{checkin_date.day:02d}"
+        )
+        checkins.append((formatted_date, resolution))
+
+    return (checkins, bad_lines)
 
 
 # One row per resolution: (resolution, days, longest, current, unit).
 def report(lines, goals, today):
-    return None
+    checkins, _ = clean_log(lines, goals, today)
+    rows = []
+
+    for resolution, goal in goals.items():
+        normalized_resolution = resolution.strip().lower()
+        days = days_done(checkins, normalized_resolution)
+        if goal == "daily":
+            longest, current = freeze_streaks(
+                checkins, normalized_resolution, today
+            )
+            unit = "days"
+        else:
+            longest, current = weekly_streaks(
+                checkins, normalized_resolution, goal, today
+            )
+            unit = "weeks"
+        rows.append((normalized_resolution, days, longest, current, unit))
+
+    rows.sort(key=lambda row: (-row[1], row[0]))
+    return rows
 
 
 if __name__ == "__main__":
