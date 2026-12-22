@@ -220,14 +220,10 @@ def report(lines, goals, today):
         normalized_resolution = resolution.strip().lower()
         days = days_done(checkins, normalized_resolution)
         if goal == "daily":
-            longest, current = freeze_streaks(
-                checkins, normalized_resolution, today
-            )
+            longest, current = freeze_streaks(checkins, normalized_resolution, today)
             unit = "days"
         else:
-            longest, current = weekly_streaks(
-                checkins, normalized_resolution, goal, today
-            )
+            longest, current = weekly_streaks(checkins, normalized_resolution, goal, today)
             unit = "weeks"
         rows.append((normalized_resolution, days, longest, current, unit))
 

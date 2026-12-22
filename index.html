@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d19">
+  <title>Orbit // Resolution Tracker</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d19;
+      --panel: rgba(15, 24, 43, .88);
+      --panel-light: #111d33;
+      --line: rgba(123, 158, 207, .18);
+      --text: #edf5ff;
+      --muted: #91a3bd;
+      --cyan: #51f2dc;
+      --blue: #58a6ff;
+      --violet: #a68cff;
+      --pink: #ff76bd;
+      --danger: #ff899d;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 17% 0%, rgba(35, 92, 152, .22), transparent 38rem),
+        radial-gradient(ellipse at 93% 40%, rgba(93, 52, 164, .15), transparent 32rem),
+        var(--bg);
+    }
+
+    body::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      background-image: linear-gradient(rgba(111, 158, 212, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(111, 158, 212, .035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      content: "";
+      mask-image: linear-gradient(to bottom, black, transparent 90%);
+    }
+
+    button { font: inherit; }
+
+    .shell {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 38px 0 64px;
+    }
+
+    .topbar, .brand, .date-chip, .section-heading, .card-top, .card-footer,
+    .progress-copy, .activity-row, .button-content {
+      display: flex;
+      align-items: center;
+    }
+
+    .topbar, .section-heading, .card-top, .card-footer, .progress-copy, .activity-row {
+      justify-content: space-between;
+    }
+
+    .brand { gap: 12px; }
+
+    .brand-mark {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 1px solid rgba(81, 242, 220, .46);
+      border-radius: 12px;
+      color: var(--cyan);
+      background: rgba(81, 242, 220, .08);
+      box-shadow: 0 0 26px rgba(81, 242, 220, .11), inset 0 0 16px rgba(81, 242, 220, .08);
+      font-size: 20px;
+    }
+
+    .brand-name { font-size: 14px; font-weight: 800; letter-spacing: .2em; }
+    .brand-sub { margin-top: 3px; color: var(--muted); font-size: 10px; letter-spacing: .16em; }
+
+    .date-chip {
+      gap: 9px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      color: #b9c9dd;
+      background: rgba(12, 19, 34, .7);
+      font-size: 12px;
+    }
+
+    .date-chip::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      content: "";
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: end;
+      margin: 74px 0 42px;
+    }
+
+    .eyebrow, .section-kicker, .card-type, .stat-label, .progress-caption {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow { color: var(--cyan); }
+
+    h1 {
+      margin: 13px 0 10px;
+      font-size: clamp(38px, 6vw, 66px);
+      font-weight: 740;
+      letter-spacing: -.055em;
+      line-height: .98;
+    }
+
+    h1 span {
+      color: #a8c0de;
+      font-weight: 400;
+    }
+
+    .hero-copy {
+      max-width: 470px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .mission-count {
+      min-width: 150px;
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(21, 37, 61, .8), rgba(11, 17, 31, .75));
+      text-align: right;
+    }
+
+    .mission-count strong { display: block; font-size: 30px; letter-spacing: -.04em; }
+    .mission-count span { color: var(--muted); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+
+    .section-heading { margin: 0 0 16px; }
+    .section-heading h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: .02em; }
+    .section-kicker { font-size: 9px; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      --accent: var(--cyan);
+      position: relative;
+      overflow: hidden;
+      min-height: 292px;
+      padding: 21px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(150deg, rgba(19, 31, 53, .9), rgba(11, 17, 31, .94));
+      box-shadow: 0 16px 38px rgba(0, 0, 0, .13);
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, .24), 0 0 30px color-mix(in srgb, var(--accent) 8%, transparent);
+    }
+
+    .card::after {
+      position: absolute;
+      top: -90px;
+      right: -80px;
+      width: 190px;
+      height: 190px;
+      border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
+      border-radius: 50%;
+      box-shadow: 0 0 0 20px color-mix(in srgb, var(--accent) 3%, transparent),
+        0 0 0 42px color-mix(in srgb, var(--accent) 2%, transparent);
+      content: "";
+      pointer-events: none;
+    }
+
+    .card-headline { position: relative; z-index: 1; }
+    .card-title { margin: 7px 0 0; font-size: 21px; font-weight: 650; text-transform: capitalize; }
+
+    .goal-badge {
+      padding: 6px 9px;
+      border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+      border-radius: 99px;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .streak-block {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 27px 0 19px;
+    }
+
+    .streak-value { font-size: 50px; font-weight: 720; letter-spacing: -.07em; line-height: 1; }
+    .streak-unit { color: var(--muted); font-size: 13px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 13px 0 15px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .stat-value { display: block; margin-top: 5px; font-size: 16px; font-weight: 650; }
+    .stat-label { font-size: 8px; }
+
+    .progress-copy { margin: 14px 0 8px; }
+    .progress-caption { font-size: 8px; letter-spacing: .12em; }
+    .progress-value { color: #dce8f8; font-size: 10px; }
+    .progress-track { height: 4px; overflow: hidden; border-radius: 99px; background: rgba(164, 186, 218, .12); }
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      transition: width .45s ease;
+    }
+
+    .card-footer { gap: 12px; margin-top: 17px; }
+    .checkin-button {
+      display: flex;
+      min-height: 40px;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid color-mix(in srgb, var(--accent) 43%, transparent);
+      border-radius: 10px;
+      color: #08131d;
+      background: var(--accent);
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 850;
+      letter-spacing: .11em;
+      transition: filter .2s ease, transform .2s ease;
+    }
+
+    .checkin-button:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
+    .checkin-button:disabled { color: #b8c5d5; background: rgba(133, 154, 183, .16); border-color: var(--line); cursor: default; }
+
+    .undo-button {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: #aebbd0;
+      background: rgba(255, 255, 255, .025);
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .undo-button:disabled { opacity: .35; cursor: default; }
+    .undo-button:hover:not(:disabled) { color: var(--danger); border-color: rgba(255, 137, 157, .45); }
+
+    .activity {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 16px;
+      margin-top: 28px;
+    }
+
+    .info-panel {
+      min-height: 104px;
+      padding: 19px 21px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(13, 21, 37, .68);
+    }
+
+    .info-panel h3 { margin: 0 0 11px; font-size: 11px; letter-spacing: .13em; text-transform: uppercase; }
+    .info-panel p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .status-line { display: flex; align-items: center; gap: 9px; }
+    .status-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 9px var(--cyan); }
+    .status-dot.error { background: var(--danger); box-shadow: 0 0 9px var(--danger); }
+
+    .loading, .empty {
+      grid-column: 1 / -1;
+      padding: 44px 20px;
+      border: 1px dashed var(--line);
+      border-radius: 16px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .footer {
+      margin-top: 34px;
+      color: #586980;
+      font-size: 9px;
+      letter-spacing: .13em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 820px) {
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 28px, 440px); padding-top: 23px; }
+      .hero { grid-template-columns: 1fr; margin: 53px 0 31px; }
+      .mission-count { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; text-align: left; }
+      .mission-count strong { font-size: 24px; }
+      .cards, .activity { grid-template-columns: 1fr; }
+      .date-chip { padding: 9px 10px; font-size: 10px; }
+      .brand-name { font-size: 12px; }
+      .brand-sub { font-size: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">O</div>
+        <div>
+          <div class="brand-name">ORBIT TRACKER</div>
+          <div class="brand-sub">PERSONAL PROGRESS SYSTEM</div>
+        </div>
+      </div>
+      <div class="date-chip" id="today-label">SYNCING LOCAL DATE</div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <div class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div>
+        <h1 id="page-title">Build your<br><span>momentum.</span></h1>
+        <p class="hero-copy">Small actions compound. Log today's progress and keep your streaks orbiting forward.</p>
+      </div>
+      <div class="mission-count">
+        <strong id="active-count">--</strong>
+        <span>active missions</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="missions-title">
+      <div class="section-heading">
+        <h2 id="missions-title">Mission control</h2>
+        <span class="section-kicker">DAILY SIGNAL // LIVE</span>
+      </div>
+      <div class="cards" id="cards" aria-live="polite">
+        <div class="loading">Connecting to your progress system...</div>
+      </div>
+    </section>
+
+    <section class="activity" aria-label="Tracker status">
+      <div class="info-panel">
+        <h3>Today's signal</h3>
+        <div class="status-line">
+          <span class="status-dot" id="status-dot"></span>
+          <p id="status-message" role="status">Syncing your missions...</p>
+        </div>
+      </div>
+      <div class="info-panel">
+        <h3>Signal note</h3>
+        <p>Your progress is saved in this browser. Weekly targets run Monday through Sunday; one check-in per day counts toward a goal.</p>
+      </div>
+    </section>
+
+    <footer class="footer">Stay curious // Keep showing up // Repeat</footer>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "orbit-resolution-log-v1";
+    const ACCENTS = ["#51f2dc", "#58a6ff", "#a68cff", "#ff76bd", "#ffd166"];
+    let lines = loadLines();
+    let state = null;
+    let busy = false;
+
+    function loadLines() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(saved) && saved.every(line => typeof line === "string") ? saved : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLines() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+    }
+
+    async function requestJson(url, options) {
+      const response = await fetch(url, options);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "The tracker could not complete that request.");
+      return result;
+    }
+
+    async function refresh() {
+      setStatus("Updating your mission data...", false);
+      state = await requestJson("/api/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines })
+      });
+      saveLines();
+      render();
+      const completed = state.checkins.filter(checkin => checkin[0] === state.today).length;
+      setStatus(completed
+        ? `${completed} check-in${completed === 1 ? "" : "s"} logged today. Keep your orbit in motion.`
+        : "No check-ins logged today. Pick a mission and make your move.", false);
+    }
+
+    function setStatus(message, isError) {
+      document.getElementById("status-message").textContent = message;
+      document.getElementById("status-dot").classList.toggle("error", Boolean(isError));
+    }
+
+    function weekStart(isoDate) {
+      const parsed = new Date(`${isoDate}T00:00:00`);
+      parsed.setDate(parsed.getDate() - ((parsed.getDay() + 6) % 7));
+      return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+    }
+
+    function render() {
+      const cards = document.getElementById("cards");
+      document.getElementById("today-label").textContent = new Date(`${state.today}T00:00:00`)
+        .toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      document.getElementById("active-count").textContent = state.report.length;
+
+      if (!state.report.length) {
+        cards.innerHTML = '<div class="empty">No missions are configured yet.</div>';
+        return;
+      }
+
+      cards.innerHTML = state.report.map((row, index) => {
+        const [name, days, longest, current, unit] = row;
+        const goal = state.goals[name];
+        const isDaily = goal === "daily";
+        const checkedToday = state.checkins.some(checkin => checkin[0] === state.today && checkin[1] === name);
+        const countThisWeek = new Set(state.checkins
+          .filter(checkin => checkin[1] === name && checkin[0] >= weekStart(state.today) && checkin[0] <= state.today)
+          .map(checkin => checkin[0])).size;
+        const progress = isDaily ? (checkedToday ? 100 : 0) : Math.min(100, countThisWeek / goal * 100);
+        const progressText = isDaily ? (checkedToday ? "COMPLETE" : "READY") : `${Math.min(countThisWeek, goal)} / ${goal}`;
+        const goalLabel = isDaily ? "DAILY" : `${goal} / WEEK`;
+        const verb = checkedToday ? "LOGGED TODAY" : "CHECK IN";
+
+        return `<article class="card" style="--accent:${ACCENTS[index % ACCENTS.length]}">
+          <div class="card-top">
+            <div class="card-headline">
+              <div class="card-type">${isDaily ? "DAILY CYCLE" : "WEEKLY CYCLE"}</div>
+              <h3 class="card-title">${escapeHtml(name)}</h3>
+            </div>
+            <span class="goal-badge">${goalLabel}</span>
+          </div>
+          <div class="streak-block">
+            <span class="streak-value">${current}</span>
+            <span class="streak-unit">${unit} current streak</span>
+          </div>
+          <div class="stats">
+            <div><span class="stat-label">DAYS COMPLETED</span><strong class="stat-value">${days}</strong></div>
+            <div><span class="stat-label">PERSONAL BEST</span><strong class="stat-value">${longest} ${unit}</strong></div>
+          </div>
+          <div class="progress-copy">
+            <span class="progress-caption">${isDaily ? "TODAY'S CHECK-IN" : "THIS WEEK"}</span>
+            <span class="progress-value">${progressText}</span>
+          </div>
+          <div class="progress-track" aria-label="${progressText} progress"><div class="progress-fill" style="width:${progress}%"></div></div>
+          <div class="card-footer">
+            <button class="checkin-button" data-action="checkin" data-resolution="${escapeHtml(name)}" ${checkedToday || busy ? "disabled" : ""}>
+              <span aria-hidden="true">${checkedToday ? "✓" : "+"}</span>${verb}
+            </button>
+            <button class="undo-button" data-action="undo" data-resolution="${escapeHtml(name)}" aria-label="Undo most recent ${escapeHtml(name)} check-in" title="Undo latest check-in" ${!state.checkins.some(checkin => checkin[1] === name) || busy ? "disabled" : ""}>↶</button>
+          </div>
+        </article>`;
+      }).join("");
+
+      cards.querySelectorAll("button").forEach(button => {
+        button.addEventListener("click", () => handleAction(button.dataset.action, button.dataset.resolution));
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    async function handleAction(action, resolution) {
+      if (busy) return;
+      busy = true;
+      render();
+      if (action === "checkin") {
+        lines.push(`${state.today}, ${resolution}`);
+      } else {
+        lines.push(`undo, ${resolution}`);
+      }
+
+      try {
+        saveLines();
+        await refresh();
+      } catch (error) {
+        lines.pop();
+        saveLines();
+        setStatus(error.message, true);
+      } finally {
+        busy = false;
+        if (state) render();
+      }
+    }
+
+    async function start() {
+      try {
+        await refresh();
+      } catch (error) {
+        document.getElementById("cards").innerHTML = '<div class="empty">The tracker could not connect. Start it with <code>python app.py</code> and reload this page.</div>';
+        setStatus(error.message, true);
+      }
+    }
+
+    start();
+  </script>
+</body>
+</html>

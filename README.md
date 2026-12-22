@@ -124,6 +124,10 @@ Optional. Pick any, in any order, or come up with your own. Show them off in you
 
 AI tools like Copilot can help a lot here, and the AI Training Track shows you how to use them well. Put bonuses in their own files and keep your five levels in tracker.py. The quiz only covers tracker.py. Never put an API key or password in your repo, because it's public.
 
+### Run the web app
+
+Start the futuristic tracker locally with `python app.py`, then open `http://127.0.0.1:8000` in your browser. Check-ins are saved in that browser and the dashboard uses the functions in `tracker.py` to update streaks.
+
 ## Using AI
 
 AI tools are allowed, but you need to understand every line you turn in. The quiz is on your own code, 45 seconds a question, and you explain your code in the video.
